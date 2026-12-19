@@ -18,6 +18,7 @@ import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "closed-form-gmr"))
 import gmr_runner as R  # noqa: E402  (imports main.py with env restore)
 from gmr_conversion import KAPPA_GMR, closed_form, gmr_original  # noqa: E402
 from pytorch3d.renderer import TexturesVertex  # noqa: E402

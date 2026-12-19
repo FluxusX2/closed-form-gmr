@@ -27,7 +27,7 @@ from gsplat import rasterization
 HERE = os.path.dirname(os.path.abspath(__file__))
 BA = os.path.dirname(HERE)
 GMR_DIR = os.path.join(BA, "Gaussian-Mesh-Renderer")
-sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(BA, "closed-form-gmr"))
 from gmr_conversion import KAPPA_GMR, closed_form, gmr_original  # noqa: E402
 
 _env_keys = ["CUDA_PATH", "PATH", "INCLUDE", "LIB", "TORCH_CUDA_ARCH_LIST"]

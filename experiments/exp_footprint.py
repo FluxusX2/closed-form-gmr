@@ -136,7 +136,7 @@ def hard_reference(verts, faces, colors, px, W, H, x0, y0, ss=16):
 
 def part_b(dev, n=12, sizes=(1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 6.0, 8.0, 16.0)):
     import sys
-    sys.path.insert(0, HERE)
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), "closed-form-gmr"))
     from gmr_conversion import closed_form
     from gsplat import rasterization
     rs = np.random.RandomState(0)
