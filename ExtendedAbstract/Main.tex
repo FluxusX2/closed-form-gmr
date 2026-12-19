@@ -1,20 +1,40 @@
 % ISCS 2027 extended abstract (2 pages + 1 page of references).
 % Preamble follows the ISCS Overleaf template (IEEEtran, 9pt, conference).
 \documentclass[9pt,conference]{IEEEtran}
-\IEEEoverridecommandlockouts
-\usepackage{amssymb}
-\usepackage{amsthm}
-\usepackage{amsmath}
-\usepackage{array}
+\usepackage{amssymb,amsthm,amsmath,array}
 \usepackage{graphicx}
 \usepackage[caption=false,font=footnotesize]{subfig}
 \usepackage{xspace}
-\usepackage[sort&compress,numbers]{natbib}
+% \usepackage[sort&compress, numbers]{natbib}
 \usepackage{stmaryrd}
 \usepackage{xcolor}
 \usepackage{mathtools}
 \usepackage{float}
 \usepackage{textcomp}
+\usepackage{todonotes}
+\usepackage{placeins}
+\usepackage[
+    backend=biber,
+    style=ieee,
+    sorting=none,
+    citestyle=numeric-comp
+]{biblatex}
+\usepackage[
+    colorlinks=false,
+    pdfborder={0 0 1},
+    linkbordercolor={0 1 0},   % Green: internal references
+    citebordercolor={1 0 0},   % Blue: bibliography citations
+    urlbordercolor={0 0 1}     % Red: external URLs
+]{hyperref}
+\addbibresource{references.bib}
+% Additions to the template
+% ISCS requires at least 9pt everywhere; the class uses 9--8.5pt for abstract, captions, tables and references.
+\makeatletter
+\renewcommand{\small}{\@setfontsize{\small}{9}{10.5pt}}
+\renewcommand{\footnotesize}{\@setfontsize{\footnotesize}{9}{10pt}}
+\makeatother
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}   % tighter floats, so that the text ends on page 2
 \usepackage{booktabs}
 \usepackage{url}   % typeset URLs from the Zotero export (underscores etc.)
 \newcommand{\BIBforeignlanguage}[2]{#2}   % ignore Zotero language fields such as en\_US
@@ -22,34 +42,86 @@
 \newcommand{\tbd}[1]{\textcolor{red}{#1}}   % values still to be confirmed
 \newcommand{\kgmr}{\kappa_{\mathrm{GMR}}}
 \newcommand{\T}{^{\mathsf{T}}}
-
+\usepackage[]{cleveref}
 \begin{document}
 
-\title{Flat Gaussian Kernels as a Differentiable Forward Model for Meshes:\\
-Closed-Form Conversion and Kernel Scale}
+\title{What Should a Triangle’s Gaussian Be? \\
+An Information-Theoretic Analysis of the Gaussian Mesh Renderer}
 
-\author{
-\IEEEauthorblockN{Ma\"el Brodkorb}
-\IEEEauthorblockA{Karlsruhe Institute of Technology (KIT)\\
-Karlsruhe, Germany\\
-\tbd{email}}
-\and
-\IEEEauthorblockN{Ali Darijani}
-\IEEEauthorblockA{Karlsruhe Institute of Technology (KIT)\\
-Fraunhofer IOSB, Karlsruhe, Germany\\
-\tbd{email}}
+\author{\IEEEauthorblockN{
+        Ma\"el Brodkorb\IEEEauthorrefmark{1},
+        Ali Darijani\IEEEauthorrefmark{1}\IEEEauthorrefmark{2},
+        Jürgen Beyerer \IEEEauthorrefmark{1}\IEEEauthorrefmark{2}
+    }
+    \IEEEauthorblockA{
+        \IEEEauthorrefmark{1} Karlsruhe Institute of Technology (KIT), Karlsruhe, Germany.\\
+        \IEEEauthorrefmark{2} Fraunhofer IOSB, Karlsruhe, Germany.\\
+        mael.brodkorb@freenet.de, ali.darijani@rwth-aachen.de, juergen.beyerer@iosb.fraunhofer.de}
 }
-
 \maketitle
 
 \begin{abstract}
-Multi-view 3D reconstruction inverts a forward model that maps a surface to images. The Gaussian Mesh Renderer (GMR) replaces each mesh triangle with a flat Gaussian kernel and rasterizes the kernels with a Gaussian-splatting backend. We show that GMR's eigendecomposition-based conversion equals a closed form: three vertex outer products scaled by $\kgmr=6\sqrt3/\pi\approx3.31$ for every triangle. The closed form gives exact gradients on near-equilateral faces, where GMR's deviate by up to 84\,\%, removes a 21\,GB eigensolver workspace, and trains 1.5$\times$ faster. Scale $\kappa=1$ is the forward-KL-optimal kernel and $\kgmr$ adds 0.50\,nats. Because the rasterizer adds its own $0.3\,\mathrm{px}^2$ prefilter, the coverage-optimal scale depends on the pixels per face. Simulation and full reconstructions show this shift: the optimum rises from $\kappa\le1$ at 0.7\,px$^2$ per face to 1.5 at GMR's 2.7\,px$^2$, where it lowers the Chamfer distance on average by 1.4\,\% in every seed.
+Multi-view 3D reconstruction inverts a forward model that maps a surface to images. The Gaussian Mesh Renderer (GMR) replaces each mesh triangle with a flat Gaussian measure, smooths it out along the normal into a Gaussian density, and rasterizes the kernels by Gaussian splatting. We analyze the parameters of this conversion (covariance scale, opacity, thickness and color) together with the rasterizer's blur. The renderer's eigendecomposition-based covariance equals a closed form with a constant covariance scale for every triangle, whereas a third of this scale minimizes the Kullback--Leibler divergence. The closed form replaces replaces the eigendecomposition-based conversion which results in avoiding gradient errors on near-equilateral faces, faster training and considerably less GPU memory usage. In simulation, scale, opacity and blur are coupled, and the coverage-optimal scale depends on the pixels per face. However, better coverage does not guarantee better reconstruction. On the test object, some tuned covariance scale lowers the Chamfer distance, whereas the pair of scale and opacity with the best simulated coverage raises it.
+
+\todo[color=green, inline]{Somehow this will also need to fit in two pages.
+
+Need to render same image with different methods.
+
+}
+
+%\todo[inline]{there is a difference between a Gaussian density a Gaussian kernel and a Gaussian measure. Make sure you know which one you want to use. My guess is that you wanted to say ``Gaussian Measure'' and then we lifted/smooth it to get a ``Gaussian density''.}
 \end{abstract}
 
-\section{Introduction}
-Image-based 3D reconstruction is an inverse problem: given calibrated images $y_c$, find a surface $S$ whose renderings $R_c(S)$ explain them. With gradient-based solvers the renderer is the forward model, and its fidelity, smoothness and cost determine what can be recovered and how fast~\citep{kato_differentiable_2020}. Triangle meshes are the standard surface representation, but hard rasterization is not differentiable at occlusion boundaries; soft~\citep{liu_soft_2019} and analytically antialiased~\citep{laine_modular_2020} rasterizers fix this at a cost. 3D Gaussian splatting~\citep{kerbl_3d_2023} popularized a different forward model: the scene is a set of anisotropic Gaussian kernels that are projected to the image plane (EWA splatting~\citep{zwicker_ewa_2002}) and alpha-composited in screen tiles, which is fast and differentiable everywhere. The Gaussian Mesh Renderer (GMR)~\citep{liu_gaussian_2026} combines both: it converts every triangle into a flat Gaussian, renders with gsplat~\citep{ye_gsplat_nodate}, and reconstructs an object.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{img/fig_comparison.pdf}
+\caption{Comparison of multiple results with the GMR method compared to the ground-truth}
+\label{fig:comparison}
+\end{figure}
 
-The conversion from triangle to kernel is the modeling step of this forward model, and it has one free parameter: the size of the kernel relative to the triangle. We study this map and contribute (i)~a closed-form conversion that is equivalent to GMR, together with its numerical and memory advantages (Sec.~\ref{sec:closed}); (ii)~an information-theoretic reading of the kernel scale and an analysis of the screen-space footprint, including the rasterizer's prefilter (Sec.~\ref{sec:scale}); and (iii)~experiments with GMR's released pipeline (Sec.~\ref{sec:exp}).
+\todo[inline]{If I want to sumarize the higham abstract writing section:
+Structured abstract.
+Background. The usual recursive summation technique is just one of several ways of computing the sum of n floating-point numbers.
+Aims. We analyze five summation methods and their variations.
+Methods. The accuracy of the methods is compared using rounding error analysis and numerical experiments. Four of the methods are shown to be special cases of a general class of methods, and an error analysis is given for this class.
+Results and conclusions. No one method is uniformly more accurate than the others, but some guidelines are given on the choice of method in particular cases.
+So for a classic abstract you can use this simple structure.
+}
+
+\todo[inline]{When a preprint from arXiv is published in a peer reviewd conference/journal it is best that you reference that version. I will change the ones that I catch but do a double check afterwards if you had some time left.
+
+$\rightarrow$ Check if the references have published versions if not already.
+}
+
+\todo[inline]{Be careful about ``self plagiarism''. If you are using results from my former papers you have to cite them. I will try to add some.
+
+$\rightarrow$ Check if the everything is referenced correctly
+}
+
+\section{Introduction}
+Image-based 3D reconstruction~\cite[Chapter~13]{cv_szeliski}\cite{recons_mono} is an inverse problem: given 
+calibrated images $y_c$, find a surface $S$ whose renderings $R_c(S)$ explain them. 
+With gradient-based solvers the renderer is the forward model, and its fidelity, 
+smoothness and cost determine what can be recovered and how 
+fast~\cite{kato_differentiable_2020}. Triangle meshes are the standard surface representation, 
+but hard rasterization is not differentiable at occlusion boundaries; 
+soft~\cite{liu_soft_2019} and analytically antialiased~\cite{laine_modular_2020} 
+rasterizers fix this at a cost. 3D Gaussian splatting~\cite{gaussian_splatting} popularized a 
+different forward model: the scene is a set of anisotropic Gaussian kernels that are 
+projected to the image plane (EWA splatting~\cite{ewa_splatting}) and 
+alpha-composited in screen tiles, which is fast and differentiable everywhere. 
+The Gaussian Mesh Renderer (GMR)~\cite{liu_gaussian_2026} combines both: it 
+converts every triangle into a flat Gaussian, renders with gsplat~\cite{ye_gsplat_nodate}, and reconstructs an object.
+
+The conversion from triangle to kernel is the modeling step of this forward model. It sets four parameters per kernel: covariance scale $\kappa$, opacity $o$, thickness $s_z$ and color. The rasterizer adds a fifth, a fixed screen-space blur $b$. GMR sets them by heuristics or defaults. We contribute (i)~a closed-form conversion that is equivalent to GMR, together with its numerical and memory advantages (\Cref{sec:closed}); (ii)~an analysis of the parameters and their coupling, from an information-theoretic and a screen-space view (\Cref{sec:scale}); and (iii)~experiments with GMR's released pipeline (\Cref{sec:exp}).
+
+Our contributions with this extended abstract are:
+\begin{enumerate}
+    \item \emph{A rigorous framework for GMR's conversion.} We show that GMR's conversion is a closed form with a constant scaling factor for every triangle. We analyze the kernel parameters from an information-theoretic and a screen-space view (\Cref{sec:closed,sec:scale}).
+    \item \emph{Faster training.} The closed form replaces the eigendecomposition method GMR uses. This reduces considerably the memory usage of the GPU, shortens a full reconstruction from 388 to 258\,s (\Cref{sec:closed}) and removes possible gradient errors.
+    \item \emph{Lower reconstruction error.} A scale chosen by the screen-space analysis lowers the Chamfer distance of GMR's released pipeline from $8.50$ to $8.38$ (\Cref{sec:exp}).
+    \item \emph{Coverage is not enough.} The parameters with the best simulated coverage reconstruct worse than GMR's defaults, so coverage alone does not predict reconstruction quality (\Cref{sec:exp}).
+\end{enumerate}
 
 \section{Closed-form triangle-to-Gaussian map}\label{sec:closed}
 Let a triangle have vertices $v_1,v_2,v_3\in\mathbb{R}^3$, centroid $m$, and offsets $D=[v_1-m,\,v_2-m,\,v_3-m]\in\mathbb{R}^{3\times3}$. The uniform density on the triangle has mean $m$ and covariance
@@ -57,56 +129,85 @@ Let a triangle have vertices $v_1,v_2,v_3\in\mathbb{R}^3$, centroid $m$, and off
   \Sigma_\Delta=\tfrac{1}{12}\,DD\T ,
   \label{eq:moments}
 \end{equation}
-which follows from the moments of the standard simplex under the affine map onto the triangle. GMR expresses the triangle in a local in-plane frame, computes its 2D moment covariance there, eigendecomposes it, rescales both eigenvalues so that the $1\sigma$ ellipse has the triangle's area $A$, and lifts the result to 3D with a small standard deviation $s_z$ along the normal $n$. The area $A$ and $\sqrt{\det\Sigma_\Delta}$ (in the plane) both scale with the determinant of the affine map, so the rescaling factor is the same for every non-degenerate triangle, $\kgmr=A/(\pi\sqrt{\det\Sigma_\Delta})=6\sqrt3/\pi\approx3.308$. GMR's covariance is therefore
+
+which follows from the moments of the standard simplex under the affine map onto the triangle~\cite{darijani_simplex,darijani_embedded_simplex}. GMR eigendecomposes this covariance in a local in-plane frame, rescales both eigenvalues so that the $1\sigma$ ellipse has the triangle's area $A$, and lifts the result to 3D with a small standard deviation $s_z$ along the normal $n$. The area $A$ and $\sqrt{\det\Sigma_\Delta}$ (in the plane) both scale with the determinant of the affine map, so the rescaling factor is the same for every non-degenerate triangle, $\kgmr=A/(\pi\sqrt{\det\Sigma_\Delta})=6\sqrt3/\pi\approx3.308$. GMR's covariance is therefore
 \begin{equation}
   \Sigma=\kappa\,\Sigma_\Delta+s_z^2\,nn\T,\qquad \kappa=\kgmr .
   \label{eq:closed}
 \end{equation}
-In float64, \eqref{eq:closed} reproduces GMR's algorithm to a relative error of $3\cdot10^{-12}$ on all 81\,920 faces of the initial mesh. The released code deviates by $5\cdot10^{-6}$, only because its face normals come from pytorch3d in single precision.
+In float64, \eqref{eq:closed} reproduces GMR's algorithm to a relative error of $3\cdot10^{-12}$ on all 81\,920 faces of the initial mesh.
 
-Eq.~\eqref{eq:closed} needs neither a local frame nor an eigendecomposition. Its Jacobian with respect to a vertex, $\partial\Sigma[\delta]/\partial v_j=\frac{\kappa}{12}(\delta d_j\T+d_j\delta\T)$ with $d_j=v_j-m$, contains no division (apart from the normal in the thickness term). The backward pass of a symmetric eigendecomposition instead contains the factors $1/(\lambda_1-\lambda_2)$ \citep{ionescu_matrix_2015}, which diverge for nearly isotropic triangles. Subdivided initial meshes are full of them: on GMR's initial icosphere, 1.6\,\% of the faces have a relative eigenvalue gap below $10^{-2}$, the smallest $10^{-15}$ (0.04\,\% after optimization). On these faces the gradients of the released conversion deviate from the exact ones by up to 10\,\% in float32 and up to 84\,\% even in float64. The gradients of \eqref{eq:closed} stay at round-off ($2\cdot10^{-5}$, Table~\ref{tab:conv}). The batched eigensolver also allocates about 256\,KB of GPU workspace per $2\times2$ matrix (PyTorch~2.15, CUDA~13): 21\,GB for 82k faces. That exceeds our 16\,GB GPU (the driver pages it to host memory), and the next subdivision level (328k faces) would need 84\,GB. Eq.~\eqref{eq:closed} is a per-face map with an indirect gather of three vertices; its backward pass is a scatter-add over the face--vertex incidence, the unstructured-grid pattern among the Berkeley dwarfs~\citep{asanovic_landscape_nodate}.
+Eq.~\eqref{eq:closed} needs neither a local frame nor an eigendecomposition. Its Jacobian with respect to a vertex, $\partial\Sigma[\delta]/\partial v_j=\frac{\kappa}{12}(\delta d_j\T+d_j\delta\T)$ with $d_j=v_j-m$, contains no division (apart from the normal in the thickness term). The backward pass of a symmetric eigendecomposition instead contains the factors $1/(\lambda_1-\lambda_2)$ \cite{ionescu_matrix_2015}, which diverge for nearly isotropic triangles. Subdivided initial meshes are full of them: on GMR's initial icosphere, 1.6\,\% of the faces have a relative eigenvalue gap below $10^{-2}$, the smallest $10^{-15}$ (0.04\,\% after optimization). On these faces the gradients of the released conversion deviate from the exact ones by up to 10\,\% in float32 and up to 84\,\% even in float64. The gradients of \eqref{eq:closed} stay at round-off ($2\cdot10^{-5}$,~\Cref{tab:conv}). In the released code, the batched eigensolver allocates 20.5\,GiB of GPU workspace for 82k faces (PyTorch~2.15, CUDA~13), more than our 16\,GB GPU (RTX\,4070\,Ti\,SUPER) holds. Solving in chunks of 4096 faces avoids this, but is slower than \eqref{eq:closed}, which needs no workspace.
 
 \begin{table}[t]
-\caption{Released (eigendecomposition) vs.\ closed-form conversion. Conversion alone:
-forward+backward, median of 20--50 runs. Iteration: one full GMR training step (10 views at $512^2$). Gradient error: maximum per-face relative error on the initial icosphere. RTX\,4070\,Ti\,SUPER (16\,GB); OOM: out of memory.}
-\label{tab:conv}
 \centering\footnotesize
-\begin{tabular}{@{}lrr@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
- & GMR (eigh) & closed form\\
+ & \multicolumn{2}{c}{GMR (eigh)} & closed\\
+ & single & chunked (4096) & form\\
 \midrule
-conversion, 82k faces [ms]   & 18.4 & 3.7\\
-conversion, 328k faces [ms]  & OOM  & 12.5\\
-conversion, 1.3M faces [ms]  & OOM  & 56.2\\
-extra memory, 82k faces [GB] & 21.0 & 0.02\\
-gradient error, float32      & $9.9\cdot10^{-2}$ & $2.2\cdot10^{-5}$\\
-training iteration [ms]      & 42.0 & 25.7\\
-peak memory, iteration [GB]  & 22.1 & 1.3\\
+fwd.+bwd., 82k faces [ms]     & 18.4 & 24.4 & 3.7\\
+fwd.+bwd., 328k faces [ms]    & OOM  & 65.9 & 12.5\\
+fwd.+bwd., 1.3M faces [ms]    & OOM  & 244.6 & 56.2\\
+extra memory, 82k faces [GiB] & 20.5 & 1.1 & 0.02\\
+max.\ gradient error, float32 & \multicolumn{2}{c}{$9.9\cdot10^{-2}$} & $2.2\cdot10^{-5}$\\
+training iteration [ms]       & 36.7 & 41.4 & 24.8\\
+peak memory, training [GiB]   & 21.6 & 2.2 & 1.4\\
 \bottomrule
 \end{tabular}
+\vspace{4pt}
+\caption{GMR's conversion vs.\ closed form.}
+\label{tab:conv}
 \end{table}
 
-\section{Kernel scale: density vs.\ footprint}\label{sec:scale}
-\emph{Density view.} Among Gaussians in the triangle's plane, the forward KL divergence $D(U_\Delta\,\|\,\mathcal N(m,\Sigma))$ is minimized by moment matching, $\Sigma=\Sigma_\Delta$ ($\kappa=1$). Uniform densities on triangles and Gaussians are both closed under affine maps, and the KL divergence is invariant under them. Hence the minimum is the same for every triangle, $C=\log\frac{\pi e}{3\sqrt3}\approx0.497$\,nats, and the scale $\kappa$ adds $\log\kappa+1/\kappa-1$\,nats. Thus for $\kgmr$ it is $0.499$\,nats, doubling the divergence. More generally, any affine-invariant criterion selects one universal $\kappa$. GMR's area rule is therefore not adaptive: it is one point on a one-parameter family.
+\section{Kernel Parameters}\label{sec:scale}
 
-\emph{Footprint view.} Rendering uses the kernel as an opacity footprint, $\alpha=\min(0.999,\,o\,e^{-d^2/2})$ with Mahalanobis distance $d$, and the silhouette loss compares the composited coverage $1-\prod_i(1-\alpha_i)$ with a binary mask. Matching the footprint mass ($\int\alpha=A$ for $o=1$) gives $\kappa=3\sqrt3/\pi\approx1.65$; covering a surface without holes needs overlap between neighboring kernels, which favors larger $\kappa$ than density matching.
+\subsection{Scale: Density View} 
+Among Gaussians in the triangle's plane, the forward Kullback--Leibler divergence $D_{\mathrm{KL}}(U_\Delta\|\mathcal N(m,\Sigma))$~\cite{kl_div_primary,ig_jost} is minimized by moment matching, $\Sigma=\Sigma_\Delta$~\cite{i_projection_stuart} ($\kappa=1$). Uniform densities on triangles and Gaussians are both closed under affine maps, and the KL divergence is invariant under them. Hence the minimum is the same for every triangle, $C=\log\frac{\pi e}{3\sqrt3}\approx0.497$\,nats, and the scale $\kappa$ adds $\log\kappa+1/\kappa-1$\,nats. Thus for $\kgmr$ it is $0.499$\,nats, doubling the divergence. More generally, any affine-invariant criterion selects one universal $\kappa$.
 
-\emph{Pixel prefilter.} gsplat adds an isotropic variance of $0.3\,\mathrm{px}^2$ to every projected covariance, an EWA-style low-pass filter~\citep{zwicker_ewa_2002,yu_mip-splatting_2024}. The effective screen-space covariance is $\kappa J\Sigma_\Delta J\T+0.3I$, where $J$ is the projection Jacobian. In GMR's setting (82k faces on a sphere of radius 0.8, $512^2$ images, focal length 498\,px, camera distance 3) a face covers about $2.7\,\mathrm{px}^2$ and its moment-matched in-plane variance is only $0.26\,\mathrm{px}^2$. The prefilter is thus as large as the kernel itself at $\kappa=1$, and we expect the best $\kappa$ to depend on the number of pixels per face. Without pixels, i.e.\ in the plane, the coverage-optimal $\kappa$ (squared error against the indicator of a patch of $n$ faces) grows slowly with the patch: from 1.8 for one triangle to 2.5 for 64 and 3.5 for 4096 faces. Fig.~\ref{fig:footprint} adds the rasterizer. A patch of 144 faces is rendered with gsplat and compared with a supersampled hard rasterization. For large faces the optimum is 2.5, as in the plane. At GMR's 2.5\,px edges it falls to 1.4--1.5, and for faces of about one pixel the prefilter alone covers the face, so the optimum tends to zero.
-GMR's $\kgmr$ is too large at every face size.
+\subsection{Scale: Footprint View} 
+Rendering uses the kernel as an opacity footprint, $\alpha=\min(0.999,\,o\,e^{-d^2/2})$ with Mahalanobis distance $d$, and the silhouette loss compares the composited coverage $1-\prod_i(1-\alpha_i)$ with a binary mask. Matching the footprint mass ($\int\alpha=A$ for $o=1$) gives $\kappa=3\sqrt3/\pi\approx1.65$; covering a surface without holes needs overlapping kernels, which favors a larger $\kappa$.
+
+\subsection{Blur} 
+Gsplat adds an isotropic variance of $b=0.3\,\mathrm{px}^2$ to every projected covariance, an EWA-style low-pass filter~\cite{ewa_splatting,yu_mip-splatting_2024}. The effective screen-space covariance is $\kappa J\Sigma_\Delta J\T+bI$, where $J$ is the projection Jacobian. In GMR's setting (82k faces on a sphere of radius 0.8, $512^2$ images, focal length 498\,px, camera distance 3) a face covers about $2.7\,\mathrm{px}^2$ and its moment-matched in-plane variance is only $0.26\,\mathrm{px}^2$. The blur is thus as large as the kernel itself at $\kappa=1$, so the best $\kappa$ should depend on the pixels per face. Without pixels, i.e.\ in the plane, the coverage-optimal $\kappa$ (squared error against the indicator of a patch of $n$ faces) grows slowly with the patch: from 1.8 for one triangle to 2.5 for 64 and 3.5 for 4096 faces.~\Cref{fig:footprint} adds the rasterizer. A patch of 144 faces is rendered with gsplat and compared with a supersampled hard rasterization. For large faces the optimum is 2.5, as in the plane. At GMR's 2.5\,px edges it falls to 1.4--1.5, and for faces of about one pixel the blur alone covers the face, so the optimum tends to zero. For this patch, $\kgmr$ is too large at every face size.
+
+\subsection{Opacity} GMR fixes $o=1$. Since $\alpha$ is clamped, $o>1$ gives a flat-topped kernel that covers a face with less spill, so $o$ trades off against $\kappa$.~\Cref{tab:params} tunes $\kappa$, $o$ and $b$ on the same patch at GMR's 2.5\,px edges and lists the coverage-optimal values and the errors relative to GMR. Each one alone reduces the coverage error, $\kappa$ the most, and the best pair is a narrower, more opaque kernel. Tuning $b$ in addition brings no further gain: $\kappa$ and $b$ both widen the footprint and largely substitute each other. For the color error, tuning $\kappa$ suffices.
+
+\subsection{Thickness and Color} Seen edge-on, GMR's $s_z=10^{-3}$ adds a variance of only about $0.05\,\mathrm{px}^2$, well below $b$. The face color is the mean of the vertex colors, the least-squares optimal constant for linearly interpolated vertex colors. We therefore keep GMR's values.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Tuned & $\kappa$ & $o$ & $b$ [px$^2$] & coverage & color & CD\\
+\midrule
+none (GMR)   & 3.31 & 1    & 0.3  & 1.00 & 1.00 & 8.50\\
+$o$          & 3.31 & 0.75 & 0.3  & 0.68 & 0.90 & 8.54\\
+$b$          & 3.31 & 1    & 0    & 0.49 & 0.89 & 10.62\\
+$\kappa$     & 1.5  & 1    & 0.3  & 0.37 & \textbf{0.86} & \textbf{8.34}\\
+$\kappa,o$   & 0.8  & 1.5  & 0.3  & \textbf{0.29} & \textbf{0.86} & 14.07\\
+$\kappa,o,b$ & 1.6  & 1.5  & 0.08 & \textbf{0.29} & \textbf{0.86} & 13.01\\
+\bottomrule
+\end{tabular}
+\vspace{4pt}
+\caption{Tuned parameters: patch error and CD.}
+\label{tab:params}
+\end{table}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig_footprint.pdf}
-\caption{Kernel scale $\kappa$ that minimizes the coverage (blue) and color (orange) squared error of a flat 144-face patch rendered with gsplat ($o=1$), relative to a supersampled hard rasterization, versus the face edge length in pixels. Dashed: $\kappa=1$ (moment matching), 1.65 (footprint mass matching), $\kgmr$.}
+\includegraphics[width=\columnwidth]{img/fig_footprint.pdf}
+\caption{Best $\kappa$ for a flat 144-face patch ($o=1$) by coverage (blue) and color (orange) error. Dashed: moment matching, mass matching, $\kgmr$.}
 \label{fig:footprint}
 \end{figure}
+\FloatBarrier
 
 \section{Experiments}\label{sec:exp}
-We use GMR's released code with its schedule (10\,400 iterations of 10 views; silhouette loss for the first 300 of 400 epochs, then RGB), regularizers and optimizers, on the Objaverse object~\citep{deitke_objaverse_2023} shipped with GMR (253 views, $512^2$, ground-truth mesh). Only the conversion is replaced. We report the Chamfer distance (CD, $\times10^{-4}$) and normal consistency (NC) against the ground-truth surface (200k samples each) and PSNR on the views. The released pipeline reaches CD $8.58$, NC $0.926$, PSNR $33.6$\,dB in 388\,s.
+We use GMR's (\url{https://github.com/huntorochi/Gaussian-Mesh-Renderer}) released code with its schedule (10\,400 iterations of 10 views; silhouette loss for the first 300 of 400 epochs, then RGB), regularizers and optimizers, on a single object, the Objaverse model~\cite{deitke_objaverse_2023} shipped with GMR (253 views, $512^2$, ground-truth mesh). Only the conversion and $b$ are changed. We report the Chamfer distance~\cite{barrow_parametric_1977} (CD, $\times10^{-4}$) and normal consistency (NC) against the ground-truth surface (200k samples each) and PSNR on the views. The released pipeline reaches CD $8.58$, NC $0.926$, PSNR $33.6$\,dB in 388\,s. Our version of GMR with the closed-form conversion of the vertices is available at: \url{https://github.com/FluxusX2/closed-form-gmr}
 
 \begin{table}[t]
-\caption{Full GMR reconstructions with the closed form at three face sizes in pixels: half image resolution (0.7\,px$^2$/face), released setting (2.7), coarser mesh (10.8). Chamfer distance ($\times10^{-4}$, lower is better) and PSNR [dB] on the views; PSNR is comparable only within a column. Seed 0; bold: best per column. Released GMR: CD 8.58, PSNR 33.62.}
-\label{tab:sweep}
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrrrr@{}}
@@ -122,18 +223,26 @@ $\kappa$ & 0.7 & 2.7 & 10.8 & 0.7 & 2.7 & 10.8\\
 2.5 & -- & 8.45 & 13.79 & -- & \textbf{33.66} & \textbf{32.35}\\
 $\kgmr$ & 7.99 & 8.50 & 13.63 & 36.40 & 33.62 & 32.31\\
 5 & 7.97 & 8.62 & 13.48 & 36.23 & 33.48 & 32.12\\
-8 & -- & -- & 13.30 & -- & -- & 31.83\\
 12 & -- & -- & \textbf{13.15} & -- & -- & 31.54\\
 \bottomrule
 \end{tabular}
+\vspace{4pt}
+\caption{Full reconstructions (seed 0): CD and PSNR [dB].}
+\label{tab:sweep}
 \end{table}
 
-Table~\ref{tab:sweep} shows the shift predicted by Fig.~\ref{fig:footprint}. In the released setting (2.7\,px$^2$/face) the Chamfer distance is lowest at $\kappa=1.5$, as the footprint analysis predicts. Over three seeds, $\kappa=1.5$ gives $8.38\pm0.04$ and $\kgmr$ gives $8.50\pm0.03$; every $\kappa=1.5$ run beats every $\kgmr$ run. With 4$\times$ fewer pixels per face (half image resolution) the CD optimum moves down to $\kappa\le1$. With 4$\times$ more (coarser mesh) all optima move up: PSNR peaks at $\kappa=2.5$, close to the patch prediction for 5\,px edges, NC at $\kappa=2$, and the Chamfer distance keeps falling up to $\kappa=12$. We attribute this to a second, mesh-resolution effect that the planar footprint model does not capture: on a coarse mesh, wider kernels may also compensate for the geometric approximation error. With $\kgmr$, the closed form reproduces the released pipeline (CD 8.50 vs.\ 8.58) and trains in 258\,s instead of 388\,s.
+~\Cref{tab:sweep} shows the shift predicted by~\Cref{fig:footprint}. In the released setting (2.7\,px$^2$/face) the Chamfer distance is lowest at $\kappa=1.5$, as the footprint analysis predicts. Over three seeds, $\kappa=1.5$ gives $8.38\pm0.04$ and $\kgmr$ gives $8.50\pm0.03$; every $\kappa=1.5$ run beats every $\kgmr$ run. With 4$\times$ fewer pixels per face (half image resolution) the CD optimum moves down to $\kappa\le1$. With 4$\times$ more (coarser mesh) all optima move up: PSNR peaks at $\kappa=2.5$, close to the patch prediction for 5\,px edges, NC at $\kappa=2$, and the Chamfer distance keeps falling up to $\kappa=12$. The metrics thus disagree on coarse meshes, where wider kernels may also compensate for the geometric approximation error. With $\kgmr$, the closed form reproduces the released pipeline (CD 8.50 vs.\ 8.58) in 258 instead of 388\,s.
+
+\emph{Coverage is not enough.} The CD column of~\Cref{tab:params} (seed 0) does not follow the coverage error. Only tuning $\kappa$ alone improves on GMR, and PSNR does not improve even there (33.58 vs.\ 33.62\,dB). Both settings with $o=1.5$ cover best but reconstruct worst, and removing the blur also hurts. One possible cause for $o>1$ is that the clamped part of the kernel passes no gradient to the vertices. A 10$\times$ smaller or larger $s_z$ gives CD 8.63 and 8.94.
 
 \section{Conclusion}
-GMR's triangle-to-Gaussian map is a closed-form, quadratic function of the vertices with a fixed scale. Writing it in closed form makes the forward model exact to round-off, removes the eigenvalue-gap instability and the eigensolver's memory, and exposes the scale $\kappa$ as an explicit design parameter. Density matching selects $\kappa=1$; the effective footprint also depends on the rasterizer's prefilter and hence on the sampling density. Future work compares thick and flat kernels with divergences that stay finite across supports (integrated squared error, Cauchy--Schwarz~\citep{kampa_closed-form_2011}) and closed-form mixtures of triangulated domains~\citep{darijani_closed-form_2026}. It also studies the Fisher information of the rendered images about the vertices as a function of $\kappa$.
 
-\bibliographystyle{IEEEtran}
-\bibliography{references}
+We model the triangle as the uniform density $U_\Delta$ on its plane. Only the forward direction is informative: $U_\Delta$ vanishes outside the triangle while every Gaussian has full support, so the reverse divergence $D(\mathcal N\,\|\,U_\Delta)$ is infinite for every $\Sigma$.
+
+GMR's triangle-to-Gaussian map has a closed form with a fixed scale, which removes the eigenvalue-gap instability and the eigensolver's workspace and exposes the kernel parameters as design choices. Density matching selects $\kappa=1$, and coverage selects values that depend on the pixels per face. Neither alone predicts the reconstruction. Future work adds objects, measures the vertex gradients, and compares density criteria for thick kernels (Cauchy--Schwarz divergence~\cite{kampa_closed-form_2011}, closed-form mixtures~\cite{darijani_closed-form_2026}\todo[inline]{I don't see the connection and the reason for citing this particular reference. What are the results that you are refering to?}).
+\section{Acknowledgment}
+This work was funded by Project SFB~1574 ``A Circular Factory for the Perpetual Product'', Deutsche Forschungsgemeinschaft (DFG), Project ID 471687386.
+\clearpage
+\printbibliography
 
 \end{document}
