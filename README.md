@@ -21,7 +21,7 @@ We study which κ is best and show that the answer depends on how many pixels ea
 closed-form-gmr/      The conversion itself (one file, needs only PyTorch). Reusable on its own.
 experiments/          Scripts that produce every number, table and figure in the paper.
 results/              Raw outputs of our runs (JSON, logs, loss curves, final meshes).
-ExtendedAbstract/     LaTeX source of the paper; generated figures in ExtendedAbstract/img/.
+ExtendedAbstract/     LaTeX source of the paper and the generated figure.
 Gaussian-Mesh-Renderer/   The released GMR code (git submodule, unmodified).
 ```
 
@@ -56,8 +56,7 @@ Linux should work as well and needs none of the Windows steps below.
 
    **Download the data.** The Objaverse object is not in the GMR repository. Download it from the Google Drive link
    in [GMR's README](https://github.com/huntorochi/Gaussian-Mesh-Renderer) and unzip it so that this folder exists:
-   `Gaussian-Mesh-Renderer/github_cache/Objaverse/other_e572_Black/`. For the comparison figure, also copy the
-   ground-truth model `other_e572_Black/processed_models/*.glb` into `experiments/ground-truth/`.
+   `Gaussian-Mesh-Renderer/github_cache/Objaverse/other_e572_Black/`.
 
 2. **Install the Python packages.** First install PyTorch with CUDA for your system (see pytorch.org), then:
 
@@ -100,9 +99,9 @@ the baseline and the GMR column of Table I will likely run out of memory on a GP
 with the closed form peaks at 1.3 GB.
 
 ## Reproducing the paper
-
+ 
 Run all commands from the repository root. Each one writes to `results/`. The results of our runs are already there,
-so you can also skip straight to the last three steps (figures and table).
+so you can also skip straight to the last two steps.
 
 | Paper | Command |
 |---|---|
@@ -113,21 +112,8 @@ so you can also skip straight to the last three steps (figures and table).
 | | `python experiments/sweep.py --collect` |
 | Fig. 1 | `python experiments/make_figures.py` |
 | Table II (LaTeX rows) | `python experiments/make_figures.py table` |
-| Comparison figure | `python experiments/make_comparison.py` |
-
-The baseline trains in 388 s. The sweep has 25 runs of about 5 minutes each.
-The numbers in Table I were copied from `results/conversion/conversion_ersi.json` by hand.
 
 ## Citation
-
-```bibtex
-@inproceedings{brodkorb_flat_2027,
-  title     = {Flat Gaussian Kernels as a Differentiable Forward Model for Meshes: Closed-Form Conversion and Kernel Scale},
-  author    = {Brodkorb, Ma{\"e}l and Darijani, Ali},
-  booktitle = {ISCS 2027},
-  year      = {2027}
-}
-```
 
 Please also cite GMR:
 
