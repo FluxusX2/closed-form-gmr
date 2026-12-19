@@ -1,0 +1,15 @@
+config: {'object': 'other_e572_Black', 'conversion': 'closed', 'kappa': 0.5, 'opacity': 1.0, 'short_z': 0.001, 'ico_level': 6, 'resize_ratio': 0.5, 'sub_batch_num': 25, 'batch_size': None, 'more_training': 1.0, 'sil_loss': 'mse', 'skip_zero_losses': False, 'seed': 0, 'ssim_every': 4, 'out': 'C:\\Users\\maelb\\Documents\\Projects\\Uni\\BA\\results\\runs', 'tag': 'sweep_closed_k0.5_ico6_r0.5_o1_s0'}
+epoch    0  rgb_mse 0.01699  it/s 32.9  elapsed 1s
+epoch   39  rgb_mse 0.00404  it/s 47.3  elapsed 23s
+epoch   79  rgb_mse 0.00175  it/s 39.9  elapsed 47s
+epoch  119  rgb_mse 0.00126  it/s 44.1  elapsed 72s
+epoch  159  rgb_mse 0.00113  it/s 42.1  elapsed 96s
+epoch  199  rgb_mse 0.00110  it/s 42.8  elapsed 120s
+epoch  239  rgb_mse 0.00109  it/s 43.1  elapsed 146s
+epoch  279  rgb_mse 0.00110  it/s 42.6  elapsed 170s
+epoch  319  rgb_mse 0.00042  it/s 44.0  elapsed 194s
+epoch  359  rgb_mse 0.00026  it/s 42.8  elapsed 218s
+epoch  399  rgb_mse 0.00023  it/s 41.7  elapsed 243s
+train done: 243s, 23.3 ms/iter
+eval: {"chamfer": 0.0007843947722338643, "chamfer_l1": 0.02265939105342326, "normal_consistency": 0.9213803166956442, "psnr": 36.45852240460663, "ssim": 0.980411171913147, "sil_iou": 0.9926052213657515, "n_faces": 81920}
+saved C:\Users\maelb\Documents\Projects\Uni\BA\results\runs\sweep_closed_k0.5_ico6_r0.5_o1_s0
