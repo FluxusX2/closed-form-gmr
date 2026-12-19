@@ -12,7 +12,8 @@ also import GMR's released `main.py` from the `Gaussian-Mesh-Renderer/` submodul
 closed-form-gmr/gmr_conversion.py
         │
         ├──► gmr_runner.py ◄── sweep.py ──► results/runs/*, results/sweep_table.json ──► make_figures.py table ──► Table II
-        │         └─ baseline: --conversion gmr ──► results/runs/baseline_gmr_original_ico6_s0/
+        │         ├─ baseline: --conversion gmr ──► results/runs/baseline_gmr_original_ico6_s0/
+        │         └─ results/runs/*/mesh_final.ply + ground-truth/*.glb ──► make_comparison.py ──► comparison figure
         │
         ├──► exp_conversion.py ──► results/conversion/conversion_ersi.json ──► Table I (copied by hand)
         │
@@ -25,7 +26,8 @@ closed-form-gmr/gmr_conversion.py
 | `sweep.py` | Many `gmr_runner.py` runs over κ, image resolution, mesh level and seed | `results/runs/`, `results/sweep_table.json` | Table II |
 | `exp_conversion.py` | Compares the released and the closed-form conversion | `results/conversion/` | Sec. 2, Table I |
 | `exp_footprint.py` | Which κ gives the best coverage of a flat patch | `results/footprint/` | Sec. 3, Fig. 1 |
-| `make_figures.py` | Draws Fig. 1 and prints the LaTeX rows of Table II | `ExtendedAbstract/` | Fig. 1, Table II |
+| `make_figures.py` | Draws Fig. 1 and prints the LaTeX rows of Table II | `ExtendedAbstract/img/` | Fig. 1, Table II |
+| `make_comparison.py` | Renders the ground truth next to the released GMR and the closed form at several κ | `ExtendedAbstract/img/` | Comparison figure |
 
 ## gmr_runner.py
 
@@ -133,8 +135,39 @@ python experiments/make_figures.py          # Fig. 1 from results/footprint/foot
 python experiments/make_figures.py table    # LaTeX rows of Table II from results/runs/sweep_closed_*/result.json
 ```
 
-The figure is written to `ExtendedAbstract/fig_footprint.pdf` (and a PNG preview). The table rows, and the
+The figure is written to `ExtendedAbstract/img/fig_footprint.pdf` (and a PNG preview). The table rows, and the
 Chamfer distances of the seed runs, are printed to the terminal.
+
+## make_comparison.py
+
+Draws the qualitative comparison: the ground truth next to the released GMR and the closed form at κ_GMR, 1.5 and 0.5
+(all ico 6, full resolution). Row 1 shows each mesh shaded from the same camera, row 2 a close-up, and row 3 each
+reconstruction coloured by its vertices' distance to the ground-truth surface, on a shared colour scale.
+
+```bash
+python experiments/make_comparison.py
+python experiments/make_comparison.py --view 35,20 --zoom 0.58,0.70,0.98,0.99 --gt path/to/model.glb
+```
+
+It reads the saved meshes in `results/runs/*/mesh_final.ply` and the ground-truth `.glb`. Put that file in
+`experiments/ground-truth/` (the default for `--gt`), or pass its path. It is the processed Objaverse model from GMR's
+data download (`Gaussian-Mesh-Renderer/github_cache/Objaverse/other_e572_Black/processed_models/*.glb`). It is not in
+this repository: it is 173 MB and under the Objaverse license.
+
+The renderer is a small z-buffer rasteriser in numpy, so the script needs no GPU, gsplat or pytorch3d, only numpy,
+scipy, trimesh and matplotlib.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--gt` | `experiments/ground-truth/` | Ground-truth `.glb`, or a folder containing it |
+| `--view` | `35,20` | Camera azimuth and elevation in degrees |
+| `--zoom` | `0.58,0.70,0.98,0.99` | Close-up region (x0,y0,x1,y1 as fractions of the panel); `none` drops the close-up row |
+| `--res` | 1200 | Render size in pixels (longest side, before cropping) |
+| `--vmax` | 95th percentile | Top of the distance colour scale |
+| `--width` | 7.16 | Figure width in inches (7.16 = two IEEE columns) |
+| `--name` | `fig_comparison` | Output file name |
+
+The figure is written to `ExtendedAbstract/img/<name>.pdf` and `.png`.
 
 ## Windows
 

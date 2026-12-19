@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BA = os.path.dirname(HERE)
-OUT = os.path.join(BA, "BA - Documents", "ExtendedAbstract")
+OUT = os.path.join(BA, "ExtendedAbstract", "img")
 KGMR = 6 * math.sqrt(3) / math.pi
 BLUE, ORANGE = "#257de0", "#f47230"          # categorical slots 1, 2 (validated)
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e5e5e5"
@@ -62,6 +62,7 @@ def footprint_figure():
         ax.spines[s].set_visible(False)
     fig.tight_layout(pad=0.2)
     fig.subplots_adjust(right=0.74)
+    os.makedirs(OUT, exist_ok=True)
     fig.savefig(os.path.join(OUT, "fig_footprint.pdf"))
     fig.savefig(os.path.join(OUT, "fig_footprint.png"), dpi=200)
     print("saved fig_footprint")

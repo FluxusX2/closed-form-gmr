@@ -1,0 +1,3 @@
+[submodule "Gaussian-Mesh-Renderer"]
+	path = Gaussian-Mesh-Renderer
+	url = https://github.com/huntorochi/Gaussian-Mesh-Renderer.git

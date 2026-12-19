@@ -25,3 +25,6 @@ venv/
 
 # Secrets / local config
 .env
+
+# Ground-truth mesh (Objaverse, 173 MB; see experiments/README.md)
+experiments/ground-truth/
